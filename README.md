@@ -4,15 +4,27 @@
 
 自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，碰到最上面的終點旗就會切換到過關畫面，點一下過關畫面會回到遊戲。
 
+**遊戲流程：** 開始介面（選難度）→ 遊戲 → 過關畫面
+
+| 難度 | 終點高度 | 雲朵 |
+|---|---|---|
+| 簡單 | 300 m | 大朵、間距小、不會動 |
+| 普通 | 500 m | 間距較大，部分雲會左右移動 |
+| 困難 | 800 m | 小朵、間距最大，很多會移動的雲 |
+
+畫面上方會顯示目前高度、終點高度和時間；左右兩側有雲牆當邊界。越往上天空會從白天變黃昏、再變成星空。過關時會記錄每個難度的最快時間。
+
 ## 操作
 
 | 動作 | 電腦 | 手機 |
 |---|---|---|
 | 左右移動 | ← → 方向鍵 | 左右傾斜手機 |
 | 跳躍 | 空白鍵（或滑鼠左鍵） | 點擊畫面 |
+| 選難度 | 點按鈕，或按 1 / 2 / 3（也可以 ↑ ↓ + Enter） | 點按鈕 |
+| 回到開始介面 | Esc | |
 | 過關畫面回到遊戲 | 滑鼠左鍵點一下 | 點一下 |
 
-掉出畫面（y < -10）會自動重新開始。
+從爬到的最高處往下掉太多（7 個單位）會自動重新開始。
 
 ## 用 GitHub Desktop 抓下來、用 Unity 打開遊玩
 
@@ -20,7 +32,7 @@
    `https://github.com/henry3021010-sys/1151VR-HW8-413262330`，按 **Clone**
 2. 打開 Unity Hub → **Projects → Add → Add project from disk**，選抓下來的資料夾裡面的 **`HW8`** 資料夾
 3. 用 **Unity 6000.3.11f1** 打開（其他 Unity 6 版本也可以）
-4. 在 **Project** 視窗打開 `Assets/Scenes/GameScene`，按 ▶ **Play**
+4. 第一次打開時會自動建立場景（Console 出現 `[HW8] 完成！`），接著在 **Project** 視窗打開 `Assets/Scenes/TitleScene`，按 ▶ **Play**
 5. Game 視窗建議選直式比例（例如 1125x2436 Portrait）
 
 ## 作業要求對照
@@ -28,7 +40,7 @@
 | 要求 | 做法 |
 |---|---|
 | 玩家角色可左右移動與跳躍（Physics） | `naiwa` 有 **Rigidbody2D**（Gravity Scale = 3、凍結旋轉）＋ **Circle Collider 2D**（貼合腳邊）；`PlayerController.cs` 用 **AddForce** 跳躍與左右移動 |
-| 雲朵平台可踩住並跳起 | `cloud` Prefab：**Rigidbody2D（Kinematic，不受重力）＋ Box Collider 2D**；另外加上 Platform Effector 2D，從下面往上跳可以穿過 |
+| 雲朵平台可踩住並跳起 | `cloud` Prefab：**Rigidbody2D（Kinematic，不受重力）＋ Box Collider 2D**；另外加上 Platform Effector 2D，從下面往上跳可以穿過。`GameDirector.cs` 依難度用 Prefab 排出關卡 |
 | Space 鍵跳躍（AddForce） | Y 方向速度為 0（站在雲上）時才能跳，避免連續跳 |
 | 左右方向鍵移動、依方向翻轉 | `transform.localScale = new Vector3(key, 1, 1)`，速度上限 2 |
 | 走路動畫 | `naiwa_walk1 ~ naiwa_walk3` → **Walk** Animation Clip（循環）；動畫速度跟移動速度成正比 |
@@ -36,7 +48,9 @@
 | Camera 跟隨角色 | `CameraController.cs`：相機 y 座標同步角色 |
 | 終點旗 Trigger → 切換場景 | `flag` 的 Box Collider 2D 勾選 **Is Trigger**；`PlayerController` 的 `OnTriggerEnter2D` 載入 **ClearScene** |
 | 點過關畫面回到遊戲 | `ClearScene` 的空物件 `ClearDirector` 掛 `ClearDirector.cs`，點擊後載入 **GameScene** |
-| 場景登錄 | Build Settings：GameScene (0)、ClearScene (1) |
+| 場景登錄 | Build Settings：TitleScene (0)、GameScene (1)、ClearScene (2) |
+| 開始介面與難度 | `TitleScene`：`TitleDirector.cs`、`DifficultyButton.cs`（Box Collider 2D + OnMouseDown），難度設定在 `GameSettings.cs` |
+| 邊界 | 左右雲牆（Box Collider 2D，無摩擦材質） |
 | 手機操作 | `Input.acceleration.x` 傾斜移動、點擊跳躍 |
 
 ## 專案結構
@@ -44,15 +58,22 @@
 ```
 HW8/
   Assets/
+    Scenes/TitleScene.unity      開始介面（難度選擇）
     Scenes/GameScene.unity       遊戲場景
     Scenes/ClearScene.unity      過關場景
     Scripts/PlayerController.cs  角色控制（移動、跳躍、翻轉、動畫、碰撞、切換場景）
     Scripts/CameraController.cs  相機跟隨
+    Scripts/GameDirector.cs      依難度排出雲朵關卡、終點旗、邊界牆、高度顯示
+    Scripts/CloudMover.cs        會移動的雲
+    Scripts/SkyController.cs     天空顏色隨高度變化
+    Scripts/TitleDirector.cs     開始介面
+    Scripts/DifficultyButton.cs  難度按鈕
+    Scripts/GameSettings.cs      三種難度的設定、最快紀錄
     Scripts/ClearDirector.cs     過關畫面導演
     Prefabs/cloud.prefab         雲朵
     Animations/Walk.anim, Jump.anim, naiwa.controller
-    Images/                      自己設計的角色與素材（naiwa_walk1~3、naiwa_jump1~3、cloud、flag、background、clear）
-    Editor/HW8Setup.cs           選單「HW8 > 重新建立場景與動畫」可重新產生場景
+    Images/                      自己設計的角色與素材
+    Editor/HW8Setup.cs           自動建立場景；選單「HW8 > 重新建立場景與動畫」也可以手動重建
   Packages/
   ProjectSettings/
 ```
