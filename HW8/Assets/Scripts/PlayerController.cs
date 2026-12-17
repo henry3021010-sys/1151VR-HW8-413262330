@@ -11,7 +11,6 @@ public class PlayerController : MonoBehaviour
     float walkForce = 30.0f;      // 左右移動的力量
     float maxWalkSpeed = 2.0f;    // 最高移動速度
     float threshold = 0.2f;       // 手機傾斜的門檻值
-    float maxY = -100f;           // 爬到的最高點
 
     void Start()
     {
@@ -64,12 +63,7 @@ public class PlayerController : MonoBehaviour
             this.animator.speed = 1.0f;
         }
 
-        // 掉出畫面就重新開始（比爬到的最高點低 7 單位，或低於 -10）
-        this.maxY = Mathf.Max(this.maxY, transform.position.y);
-        if (transform.position.y < -10 || transform.position.y < this.maxY - 7f)
-        {
-            SceneManager.LoadScene("GameScene");
-        }
+        // 掉下去不會重來：會落在下面的雲或地面上，可以繼續往上跳
     }
 
     // 碰到終點旗（Trigger）
