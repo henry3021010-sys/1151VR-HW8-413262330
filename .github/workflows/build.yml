@@ -1,0 +1,65 @@
+name: 建置 Windows 版並發佈
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' }}
+    steps:
+      - name: 檢查 Unity 授權是否已設定
+        if: env.HAS_LICENSE != 'true'
+        run: |
+          echo "::warning::還沒設定 UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD，這次先跳過建置。設定方法請看 README。"
+
+      - uses: actions/checkout@v4
+        if: env.HAS_LICENSE == 'true'
+
+      - uses: actions/cache@v4
+        if: env.HAS_LICENSE == 'true'
+        with:
+          path: Library
+          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Win64-
+
+      - name: 用 Unity 建置
+        if: env.HAS_LICENSE == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          buildName: NaiwaJump
+          buildMethod: NaiwaJump.EditorTools.BuildScript.BuildWindowsCI
+
+      - name: 打包成 zip
+        if: env.HAS_LICENSE == 'true'
+        run: |
+          sudo chown -R "$USER" build
+          cd build/StandaloneWindows64
+          rm -rf *_BurstDebugInformation_DoNotShip *_BackUpThisFolder_ButDontShipItWithYourGame
+          zip -r "$GITHUB_WORKSPACE/NaiwaJump-Windows.zip" .
+
+      - name: 上傳到 Releases
+        if: env.HAS_LICENSE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 奶蛙踩雲朵 v1.0.${{ github.run_number }}
+          make_latest: true
+          body: |
+            ## 下載與遊玩（Windows）
+            1. 下載下面的 **NaiwaJump-Windows.zip**
+            2. 解壓縮整個資料夾（不要只拿出 exe）
+            3. 雙擊 **NaiwaJump.exe** 開始玩
+            如果 Windows 跳出「已保護您的電腦」，按「其他資訊」→「仍要執行」。
+          files: NaiwaJump-Windows.zip
