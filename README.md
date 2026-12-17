@@ -1,61 +1,58 @@
-# 1151VR-HW8-413262330--奶蛙踩雲朵
+# 1151VR-HW8-413262330
 
-用 Unity 做的直向跳躍小遊戲：控制圓滾滾的黃色奶蛙踩著雲朵一路往上跳，抵達終點的金色雲就過關！
+作業八：雲朵跳躍小遊戲（CH09 Physics 與動畫）
 
-## 🛠 用 GitHub Desktop 抓下來、用 Unity 打開遊玩
+自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，碰到最上面的終點旗就會切換到過關畫面，點一下過關畫面會回到遊戲。
 
-1. 安裝 [GitHub Desktop](https://desktop.github.com/)、Unity Hub 和 **Unity 6000.3.11f1**（其他 Unity 6 版本也可以開，會提示升級）
-2. 在這個頁面按綠色的 **Code → Open with GitHub Desktop**，或在 GitHub Desktop 選 **File → Clone repository → URL**，貼上
-   `https://github.com/henry3021010-sys/1151VR-HW8-413262330`，選好要存放的位置後按 **Clone**
-3. 打開 Unity Hub，按 **Add → Add project from disk**，選剛剛抓下來的資料夾裡面的 **`HW8`** 資料夾（不是外層的 1151VR-HW8-413262330）
-4. 第一次打開會花幾分鐘匯入，完成後到下方 **Project** 視窗，點兩下 `Assets/Scenes/New Scene`
-5. 按上方的 ▶ **Play** 就能直接玩（建議把 Game 視窗的比例設成直向，例如 540x945）
+## 操作
 
-也可以從上方選單 **奶蛙 → 建置 Windows 版** 自己做出 exe（輸出在 `HW8/Builds/Windows/`）。
-
-## 玩法
-
-| 操作 | 鍵盤 | 滑鼠 / 觸控 |
+| 動作 | 電腦 | 手機 |
 |---|---|---|
-| 左右移動 | ← → 或 A D | 按住畫面左半邊 / 右半邊 |
-| 暫停 | P 或 Esc | 右上角 II |
-| 靜音 | M | 右上角 ♪ |
-| 全螢幕 | F11 | |
-| 開始 / 再玩一次 | Enter 或空白鍵 | 按鈕 |
+| 左右移動 | ← → 方向鍵 | 左右傾斜手機 |
+| 跳躍 | 空白鍵（或滑鼠左鍵） | 點擊畫面 |
+| 過關畫面回到遊戲 | 滑鼠左鍵點一下 | 點一下 |
 
-奶蛙踩到雲朵會自動彈起來，你只要控制左右。從畫面一邊走出去會從另一邊出來。
+掉出畫面（y < -10）會自動重新開始。
 
-### 難度與終點
+## 用 GitHub Desktop 抓下來、用 Unity 打開遊玩
 
-| 難度 | 終點高度 | 特色 |
-|---|---|---|
-| 簡單 | 300 m | 雲朵大又密 |
-| 普通 | 500 m | 會有移動的雲 |
-| 困難 | 800 m | 雲小、易碎的雲多、移動更快 |
+1. 在 GitHub Desktop 選 **File → Clone repository → URL**，貼上
+   `https://github.com/henry3021010-sys/1151VR-HW8-413262330`，按 **Clone**
+2. 打開 Unity Hub → **Projects → Add → Add project from disk**，選抓下來的資料夾裡面的 **`HW8`** 資料夾
+3. 用 **Unity 6000.3.11f1** 打開（其他 Unity 6 版本也可以）
+4. 在 **Project** 視窗打開 `Assets/Scenes/GameScene`，按 ▶ **Play**
+5. Game 視窗建議選直式比例（例如 1125x2436 Portrait）
 
-越接近終點，天空會從白天變黃昏、再變成星空。踩上最上面的**金色終點雲**就過關，遊戲會記錄每個難度的最快通關時間。
+## 作業要求對照
 
-### 雲朵種類
-
-- **白雲**：一般的雲
-- **藍雲**：會左右移動
-- **灰色裂開的雲**：踩一次就碎掉
-- **雲上的小蒼蠅**：奶蛙吃到會超級跳
-- **金色雲 + 旗子**：終點
+| 要求 | 做法 |
+|---|---|
+| 玩家角色可左右移動與跳躍（Physics） | `naiwa` 有 **Rigidbody2D**（Gravity Scale = 3、凍結旋轉）＋ **Circle Collider 2D**（貼合腳邊）；`PlayerController.cs` 用 **AddForce** 跳躍與左右移動 |
+| 雲朵平台可踩住並跳起 | `cloud` Prefab：**Rigidbody2D（Kinematic，不受重力）＋ Box Collider 2D**；另外加上 Platform Effector 2D，從下面往上跳可以穿過 |
+| Space 鍵跳躍（AddForce） | Y 方向速度為 0（站在雲上）時才能跳，避免連續跳 |
+| 左右方向鍵移動、依方向翻轉 | `transform.localScale = new Vector3(key, 1, 1)`，速度上限 2 |
+| 走路動畫 | `naiwa_walk1 ~ naiwa_walk3` → **Walk** Animation Clip（循環）；動畫速度跟移動速度成正比 |
+| 跳躍動畫 | `naiwa_jump1 ~ naiwa_jump3` → **Jump** Animation Clip；Animator Controller 用 **JumpTrigger** 從 Walk 切到 Jump |
+| Camera 跟隨角色 | `CameraController.cs`：相機 y 座標同步角色 |
+| 終點旗 Trigger → 切換場景 | `flag` 的 Box Collider 2D 勾選 **Is Trigger**；`PlayerController` 的 `OnTriggerEnter2D` 載入 **ClearScene** |
+| 點過關畫面回到遊戲 | `ClearScene` 的空物件 `ClearDirector` 掛 `ClearDirector.cs`，點擊後載入 **GameScene** |
+| 場景登錄 | Build Settings：GameScene (0)、ClearScene (1) |
+| 手機操作 | `Input.acceleration.x` 傾斜移動、點擊跳躍 |
 
 ## 專案結構
 
 ```
-README.md
-.gitignore
-HW8/                            ← Unity 專案（用 Unity Hub 開這個資料夾）
+HW8/
   Assets/
-    Scenes/New Scene.unity      ← 遊戲場景，打開它按 Play
-    Scripts/NaiwaGame.cs        ← 遊戲主程式（流程、物理、介面）
-    Scripts/Art.cs              ← 所有圖片都用程式畫出來（不需要美術檔）
-    Scripts/Painter.cs          ← 畫圖用的小工具
-    Scripts/Sfx.cs              ← 用程式合成的音效
-    Editor/BuildScript.cs       ← 建置 Windows 版
+    Scenes/GameScene.unity       遊戲場景
+    Scenes/ClearScene.unity      過關場景
+    Scripts/PlayerController.cs  角色控制（移動、跳躍、翻轉、動畫、碰撞、切換場景）
+    Scripts/CameraController.cs  相機跟隨
+    Scripts/ClearDirector.cs     過關畫面導演
+    Prefabs/cloud.prefab         雲朵
+    Animations/Walk.anim, Jump.anim, naiwa.controller
+    Images/                      自己設計的角色與素材（naiwa_walk1~3、naiwa_jump1~3、cloud、flag、background、clear）
+    Editor/HW8Setup.cs           選單「HW8 > 重新建立場景與動畫」可重新產生場景
   Packages/
   ProjectSettings/
 ```

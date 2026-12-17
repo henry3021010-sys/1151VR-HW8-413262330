@@ -1,0 +1,76 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+// 9-5 用輸入控制角色動作 / 9-6 動畫 / 9-9 碰撞偵測 / 9-10 切換場景 / 9-11 手機操作
+public class PlayerController : MonoBehaviour
+{
+    Rigidbody2D rigid2D;
+    Animator animator;
+    float jumpForce = 680.0f;     // 跳躍的力量
+    float walkForce = 30.0f;      // 左右移動的力量
+    float maxWalkSpeed = 2.0f;    // 最高移動速度
+    float threshold = 0.2f;       // 手機傾斜的門檻值
+
+    void Start()
+    {
+        Application.targetFrameRate = 60;
+        this.rigid2D = GetComponent<Rigidbody2D>();
+        this.animator = GetComponent<Animator>();
+    }
+
+    void Update()
+    {
+        // 跳躍：按空白鍵（或點擊畫面），而且 Y 方向速度為 0（站在雲上）時才能跳
+        if ((Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0)) &&
+            Mathf.Abs(this.rigid2D.linearVelocity.y) < 0.001f)
+        {
+            this.animator.SetTrigger("JumpTrigger");
+            this.rigid2D.AddForce(transform.up * this.jumpForce);
+        }
+
+        // 左右移動：方向鍵，或手機左右傾斜
+        int key = 0;
+        if (Input.GetKey(KeyCode.RightArrow)) key = 1;
+        if (Input.GetKey(KeyCode.LeftArrow)) key = -1;
+        if (Input.acceleration.x > this.threshold) key = 1;
+        if (Input.acceleration.x < -this.threshold) key = -1;
+
+        // 角色的速度
+        float speedx = Mathf.Abs(this.rigid2D.linearVelocity.x);
+
+        // 限制速度
+        if (speedx < this.maxWalkSpeed)
+        {
+            this.rigid2D.AddForce(transform.right * key * this.walkForce);
+        }
+
+        // 依照移動方向翻轉角色
+        if (key != 0)
+        {
+            transform.localScale = new Vector3(key, 1, 1);
+        }
+
+        // 讓動畫速度跟移動速度成正比（跳躍中用正常速度）
+        if (Mathf.Abs(this.rigid2D.linearVelocity.y) < 0.001f)
+        {
+            this.animator.speed = speedx / 2.0f;
+        }
+        else
+        {
+            this.animator.speed = 1.0f;
+        }
+
+        // 掉出畫面就重新開始
+        if (transform.position.y < -10)
+        {
+            SceneManager.LoadScene("GameScene");
+        }
+    }
+
+    // 碰到終點旗（Trigger）
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        Debug.Log("抵達終點");
+        SceneManager.LoadScene("ClearScene");
+    }
+}
