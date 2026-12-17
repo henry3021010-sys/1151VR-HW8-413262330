@@ -9,6 +9,7 @@ public class GameDirector : MonoBehaviour
     public Sprite flagSprite, starSprite, moonSprite, sunSprite, groundSprite, cloudSprite;
     public Text heightText;
     public Transform player;
+    PlayerController playerController;
 
     // 直式畫面：相機 Size 5、比例 9:16 → 看得到的寬度是 5.625，左右邊緣在 ±2.8125
     const float EdgeX = 2.8125f;
@@ -51,10 +52,14 @@ public class GameDirector : MonoBehaviour
         var fsr = flag.AddComponent<SpriteRenderer>();
         fsr.sprite = flagSprite;
         fsr.sortingOrder = 1;
-        var fcol = flag.AddComponent<BoxCollider2D>();
-        fcol.isTrigger = true;
-        fcol.size = new Vector2(0.7f, 1.3f);
         flag.transform.position = new Vector3(0.6f, goalY + 0.86f, 0);
+
+        // 終點區（Trigger）：整朵金色雲的上方，進來後停留 2 秒就過關
+        var zone = new GameObject("goal_zone");
+        var zcol = zone.AddComponent<BoxCollider2D>();
+        zcol.isTrigger = true;
+        zcol.size = new Vector2(3.6f, 1.6f);
+        zone.transform.position = new Vector3(0f, goalY + 1.0f, 0);
 
         // ---------- 左右空氣牆（看不見，只有 Collider）----------
         float top = goalY + 12f, bottom = GameSettings.StartY - 8f;
@@ -135,9 +140,16 @@ public class GameDirector : MonoBehaviour
         // 高度顯示（1 單位 = 10 公尺）
         var d = GameSettings.Current;
         int meters = Mathf.Clamp(Mathf.FloorToInt((player.position.y - GameSettings.StartY) * 10f), 0, d.GoalMeters);
+        if (this.playerController == null) this.playerController = player.GetComponent<PlayerController>();
         if (heightText != null)
         {
             heightText.text = meters + " m / " + d.GoalMeters + " m\n" + d.Name + "   " + GameSettings.FormatTime(Time.timeSinceLevelLoad);
+            float stay = this.playerController != null ? this.playerController.goalTimer : -1f;
+            if (stay >= 0f)
+            {
+                // 在終點時顯示倒數
+                heightText.text += "\nGOAL! HOLD " + Mathf.Max(0f, PlayerController.GoalStaySeconds - stay).ToString("0.0") + " s";
+            }
         }
 
         if (Input.GetKeyDown(KeyCode.Escape))

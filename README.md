@@ -2,7 +2,7 @@
 
 作業八：雲朵跳躍小遊戲（CH09 Physics 與動畫）
 
-自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，碰到最上面的終點旗就會切換到過關畫面（彈出「過關！」，奶蛙在終點一直開心地跳），點一下過關畫面會回到遊戲。
+自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，到達最上面插著終點旗的金色雲，**停留 2 秒**就會切換到過關畫面（彈出「過關！」，奶蛙在終點一直開心地跳），點一下過關畫面會回到遊戲。
 
 **遊戲流程：** 選擇難度 → 遊戲 → 過關畫面（遊戲與過關畫面右上角都有「回主頁」按鈕）
 
@@ -46,7 +46,7 @@
 | 走路動畫 | `naiwa_walk1 ~ naiwa_walk3` → **Walk** Animation Clip（循環）；動畫速度跟移動速度成正比 |
 | 跳躍動畫 | `naiwa_jump1 ~ naiwa_jump3` → **Jump** Animation Clip；Animator Controller 用 **JumpTrigger** 從 Walk 切到 Jump |
 | Camera 跟隨角色 | `CameraController.cs`：相機 y 座標同步角色 |
-| 終點旗 Trigger → 切換場景 | `flag` 的 Box Collider 2D 勾選 **Is Trigger**；`PlayerController` 的 `OnTriggerEnter2D` 載入 **ClearScene** |
+| 終點旗 Trigger → 切換場景 | 終點旗所在的金色雲上方有 `goal_zone`（Box Collider 2D **Is Trigger**）；`PlayerController` 的 `OnTriggerEnter2D` 開始計時、`OnTriggerExit2D` 重新計時，停留 2 秒後載入 **ClearScene**（畫面左上會顯示倒數） |
 | 點過關畫面回到遊戲 | `ClearScene` 的空物件 `ClearDirector` 掛 `ClearDirector.cs`，點擊後載入 **GameScene**；過關畫面彈出「過關！」（`PopIn.cs`），奶蛙在終點雲上一直開心跳（`HappyJumper.cs`，Rigidbody2D + AddForce + Jump 動畫） |
 | 場景登錄 | Build Settings：TitleScene (0)、GameScene (1)、ClearScene (2) |
 | 選擇難度 | `TitleScene`：白底黑字的 UI Button，OnClick 呼叫 `TitleDirector.StartLevel`；難度設定在 `GameSettings.cs` |

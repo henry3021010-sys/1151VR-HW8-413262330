@@ -11,6 +11,8 @@ public class PlayerController : MonoBehaviour
     float walkForce = 30.0f;      // 左右移動的力量
     float maxWalkSpeed = 2.0f;    // 最高移動速度
     float threshold = 0.2f;       // 手機傾斜的門檻值
+    public const float GoalStaySeconds = 2.0f;  // 要在終點停留的秒數
+    public float goalTimer = -1f; // 在終點停留了幾秒（-1 = 不在終點）
 
     void Start()
     {
@@ -64,14 +66,31 @@ public class PlayerController : MonoBehaviour
         }
 
         // 掉下去不會重來：會落在下面的雲或地面上，可以繼續往上跳
+
+        // 在終點停留 2 秒才算過關
+        if (this.goalTimer >= 0f)
+        {
+            this.goalTimer += Time.deltaTime;
+            if (this.goalTimer >= GoalStaySeconds)
+            {
+                GameSettings.SaveClear(Time.timeSinceLevelLoad);
+                SceneManager.LoadScene("ClearScene");
+            }
+        }
     }
 
-    // 碰到終點旗（Trigger）
+    // 進入終點區（終點旗所在的金色雲上方，Trigger）開始計時
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.gameObject.name != "flag") return;
-        Debug.Log("抵達終點");
-        GameSettings.SaveClear(Time.timeSinceLevelLoad);
-        SceneManager.LoadScene("ClearScene");
+        if (other.gameObject.name != "goal_zone") return;
+        Debug.Log("抵達終點，停留 2 秒過關");
+        this.goalTimer = 0f;
+    }
+
+    // 離開終點區就重新計時
+    void OnTriggerExit2D(Collider2D other)
+    {
+        if (other.gameObject.name != "goal_zone") return;
+        this.goalTimer = -1f;
     }
 }
