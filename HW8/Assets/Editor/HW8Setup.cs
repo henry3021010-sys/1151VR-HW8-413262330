@@ -4,6 +4,9 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEditor.Events;
 
 /// <summary>
 /// 照 CH09 簡報步驟，自動建立：
@@ -11,7 +14,8 @@ using UnityEngine.SceneManagement;
 ///  - Walk / Jump 的 Animation Clip 與 Animator Controller（9-6）
 ///  - 雲朵 Prefab（Rigidbody2D Kinematic + Box Collider 2D）（9-3、9-4、9-7）
 ///  - GameScene：角色、雲朵關卡、終點旗、背景、跟隨相機（9-2 ~ 9-9）
-///  - ClearScene：過關畫面 + ClearDirector（9-10）
+///  - TitleScene：選擇難度（白底黑字按鈕）
+///  - ClearScene：彈出「過關！」＋奶蛙在終點一直開心跳 + ClearDirector（9-10）
 ///  - Build Settings 註冊場景（9-10-4）
 /// 專案第一次打開時如果還沒有 GameScene 會自動執行；也可以從選單「HW8 > 重新建立場景與動畫」手動執行。
 /// </summary>
@@ -26,7 +30,7 @@ public static class HW8Setup
     const string ClearScenePath = SceneDir + "/ClearScene.unity";
     const string TitleScenePath = SceneDir + "/TitleScene.unity";
     const string VersionFile = "ProjectSettings/HW8SetupVersion.txt";
-    const string Version = "2";   // 改了場景內容就把版本號加 1，打開專案時會自動重建
+    const string Version = "3";   // 改了場景內容就把版本號加 1，打開專案時會自動重建
 
     static HW8Setup()
     {
@@ -65,16 +69,17 @@ public static class HW8Setup
         SetupSprite("naiwa_jump1", 250); SetupSprite("naiwa_jump2", 250); SetupSprite("naiwa_jump3", 250);
         SetupSprite("cloud", 200);
         SetupSprite("flag", 200);
-        SetupSprite("clear", 156, true);
-        SetupSprite("title", 200);
-        SetupSprite("help", 200);
-        SetupSprite("btn_easy", 200); SetupSprite("btn_normal", 200); SetupSprite("btn_hard", 200);
-        SetupSprite("wall", 200, false, true);
+        SetupSprite("btn_easy", 100); SetupSprite("btn_normal", 100); SetupSprite("btn_hard", 100);
+        SetupSprite("btn_home", 100);
+        SetupSprite("clear_text", 100);
+        SetupSprite("hint", 100);
+        SetupSprite("help", 100);
         SetupSprite("ground", 100, false, true);
         SetupSprite("star", 100);
         SetupSprite("sun", 100);
         SetupSprite("moon", 100);
-        if (File.Exists(ImgDir + "/background.png")) AssetDatabase.DeleteAsset(ImgDir + "/background.png");
+        foreach (var old in new[] { "background", "title", "wall", "clear" })
+            if (File.Exists(ImgDir + "/" + old + ".png")) AssetDatabase.DeleteAsset(ImgDir + "/" + old + ".png");
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         Sprite walk1 = S("naiwa_walk1"), walk2 = S("naiwa_walk2"), walk3 = S("naiwa_walk3");
@@ -133,10 +138,6 @@ public static class HW8Setup
         cam.gameObject.AddComponent<SkyController>();       // 越高天空越暗
         cam.transform.position = new Vector3(0, -3.5f, -10);
 
-        // 畫面上方的高度顯示（掛在相機底下，跟著相機移動）
-        var hud = MakeText("HeightText", font, "NORMAL   0 m / 500 m", new Vector3(0, 4.55f, 10), 0.045f, TextAnchor.UpperCenter, Color.white);
-        hud.transform.SetParent(cam.transform, false);
-
         // 角色（9-3-2 Physics 設定）
         var player = new GameObject("naiwa");
         var psr = player.AddComponent<SpriteRenderer>();
@@ -154,56 +155,92 @@ public static class HW8Setup
         player.AddComponent<PlayerController>();
         player.transform.position = new Vector3(0, -3.5f, 0);
 
-        // 導演：依難度用雲朵 Prefab 排出關卡、終點旗、邊界牆（9-7）
+        // 導演：依難度用雲朵 Prefab 排出關卡、終點旗、空氣牆（9-7）
         var director = new GameObject("GameDirector").AddComponent<GameDirector>();
         director.cloudPrefab = cloudPrefab;
         director.flagSprite = S("flag");
-        director.wallSprite = S("wall");
         director.starSprite = S("star");
         director.moonSprite = S("moon");
         director.sunSprite = S("sun");
         director.groundSprite = S("ground");
         director.cloudSprite = S("cloud");
-        director.heightText = hud;
         director.player = player.transform;
+
+        // UI：左上高度、右上「回主頁」
+        var gameCanvas = MakeCanvas(cam);
+        var hud = MakeText(gameCanvas, "HeightText", font, "0 m / 500 m", 64, new Vector2(0, 1), new Vector2(40, -40), new Vector2(700, 200));
+        director.heightText = hud;
+        var home = MakeButton(gameCanvas, "HomeButton", S("btn_home"), new Vector2(1, 1), new Vector2(-30, -36), 300);
+        UnityEventTools.AddPersistentListener(home.onClick, director.GoHome);
+        MakeEventSystem();
 
         EditorSceneManager.SaveScene(game, GameScenePath);
 
-        // ---------- TitleScene（開始介面＋難度選擇）----------
+        // ---------- TitleScene（選擇難度）----------
         var titleScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        MakeCamera(new Color(0.62f, 0.84f, 1f)).transform.position = new Vector3(0, 0, -10);
-        Sprite2("title", S("title"), new Vector3(0, 3.3f, 0), 0.9f, 5);
-        Sprite2("sun", S("sun"), new Vector3(1.9f, 4.0f, 0), 1f, -8);
+        var tcam = MakeCamera(new Color(0.62f, 0.84f, 1f));
+        tcam.transform.position = new Vector3(0, 0, -10);
+        Sprite2("sun", S("sun"), new Vector3(1.6f, 3.7f, 0), 0.9f, -8);
         for (int i = 0; i < 5; i++)
-            Sprite2("bg_cloud", S("cloud"), new Vector3(-2.6f + i * 1.4f, -4.6f + (i % 2) * 0.3f, 0), 1.3f, -2);
-        var heroGo = Sprite2("naiwa", walk1, new Vector3(-1.75f, -3.6f, 0), 1.1f, 6);
-        var heroAnim = heroGo.AddComponent<Animator>();
-        heroAnim.runtimeAnimatorController = ctrl;
+            Sprite2("bg_cloud", S("cloud"), new Vector3(-2.6f + i * 1.3f, -4.7f + (i % 2) * 0.3f, 0), 1.2f, -2);
+        var heroGo = Sprite2("naiwa", walk1, new Vector3(-1.5f, -3.55f, 0), 1.1f, 6);
+        heroGo.AddComponent<Animator>().runtimeAnimatorController = ctrl;
+
         var titleDirector = new GameObject("TitleDirector").AddComponent<TitleDirector>();
+        var tcanvas = MakeCanvas(tcam);
         string[] btnNames = { "btn_easy", "btn_normal", "btn_hard" };
-        titleDirector.buttons = new DifficultyButton[3];
+        titleDirector.buttons = new RectTransform[3];
         for (int i = 0; i < 3; i++)
         {
-            var b = Sprite2(btnNames[i], S(btnNames[i]), new Vector3(0.25f, 1.15f - i * 1.15f, 0), 0.85f, 5);
-            var bc = b.AddComponent<BoxCollider2D>();               // 讓滑鼠點得到
-            var db = b.AddComponent<DifficultyButton>();
-            db.level = i;
-            var rec = MakeText("Record", font, "NOT CLEARED", new Vector3(0.55f, -0.3f, 0), 0.022f, TextAnchor.MiddleCenter, Color.white);
-            rec.transform.SetParent(b.transform, false);
-            db.recordText = rec;
-            titleDirector.buttons[i] = db;
+            var b = MakeButton(tcanvas, btnNames[i], S(btnNames[i]), new Vector2(0.5f, 0.5f), new Vector2(0, 380 - i * 250), 720);
+            UnityEventTools.AddIntPersistentListener(b.onClick, titleDirector.StartLevel, i);
+            titleDirector.buttons[i] = (RectTransform)b.transform;
         }
-        Sprite2("help", S("help"), new Vector3(0.2f, -2.45f, 0), 0.6f, 5);
+        MakeImage(tcanvas, "help", S("help"), new Vector2(0.5f, 0.5f), new Vector2(0, -360), 720);
+        MakeEventSystem();
         EditorSceneManager.SaveScene(titleScene, TitleScenePath);
 
-        // ---------- ClearScene ----------
+        // ---------- ClearScene（彈出「過關！」＋奶蛙在終點一直開心跳）----------
         var clear = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        MakeCamera(new Color(0.11f, 0.12f, 0.37f)).transform.position = new Vector3(0, 0, -10);
-        var cl = new GameObject("clear");
-        cl.AddComponent<SpriteRenderer>().sprite = S("clear");
-        var dir = new GameObject("ClearDirector");             // 9-10-3 建立空物件並附加導演腳本
-        var cd = dir.AddComponent<ClearDirector>();
-        cd.resultText = MakeText("ResultText", font, "NORMAL  500 m", new Vector3(0, 1.7f, 0), 0.04f, TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.7f));
+        var ccam = MakeCamera(new Color(0.10f, 0.11f, 0.30f));   // 終點的夜空
+        ccam.transform.position = new Vector3(0, 0, -10);
+        var rnd = new System.Random(5);
+        for (int i = 0; i < 60; i++)
+        {
+            var st = Sprite2("star", S("star"), new Vector3((float)rnd.NextDouble() * 5.6f - 2.8f, (float)rnd.NextDouble() * 10f - 5f, 0), 0.3f + (float)rnd.NextDouble() * 0.5f, -7);
+            st.GetComponent<SpriteRenderer>().color = new Color(1, 1, 1, 0.5f + (float)rnd.NextDouble() * 0.5f);
+        }
+        Sprite2("moon", S("moon"), new Vector3(-1.4f, 3.3f, 0), 1.2f, -8);
+        var goalCloud = (GameObject)PrefabUtility.InstantiatePrefab(cloudPrefab, clear);
+        goalCloud.name = "goal_cloud";
+        goalCloud.transform.position = new Vector3(0, -2.2f, 0);
+        goalCloud.transform.localScale = new Vector3(3.0f, 1f, 1f);
+        goalCloud.GetComponent<SpriteRenderer>().color = new Color(1f, 0.88f, 0.45f);
+        Sprite2("flag", S("flag"), new Vector3(1.2f, -1.34f, 0), 1f, 1);
+
+        var happy = new GameObject("naiwa");
+        var hsr = happy.AddComponent<SpriteRenderer>();
+        hsr.sprite = jump3;
+        hsr.sortingOrder = 5;
+        var hrb = happy.AddComponent<Rigidbody2D>();
+        hrb.gravityScale = 3f;
+        hrb.constraints = RigidbodyConstraints2D.FreezeRotation;
+        var hcol = happy.AddComponent<CircleCollider2D>();
+        hcol.radius = 0.3f;
+        hcol.offset = new Vector2(0f, -0.26f);
+        happy.AddComponent<Animator>().runtimeAnimatorController = ctrl;
+        happy.AddComponent<HappyJumper>();
+        happy.transform.position = new Vector3(-0.3f, -1.4f, 0);
+
+        var cd = new GameObject("ClearDirector").AddComponent<ClearDirector>();   // 9-10-3 空物件 + 導演腳本
+        var ccanvas = MakeCanvas(ccam);
+        var title = MakeImage(ccanvas, "ClearText", S("clear_text"), new Vector2(0.5f, 0.5f), new Vector2(0, 430), 820);
+        title.gameObject.AddComponent<PopIn>();
+        var hint = MakeImage(ccanvas, "Hint", S("hint"), new Vector2(0.5f, 0f), new Vector2(0, 170), 760);
+        hint.gameObject.AddComponent<PopIn>().delay = 0.7f;
+        var chome = MakeButton(ccanvas, "HomeButton", S("btn_home"), new Vector2(1, 1), new Vector2(-30, -36), 300);
+        UnityEventTools.AddPersistentListener(chome.onClick, cd.GoHome);
+        MakeEventSystem();
         EditorSceneManager.SaveScene(clear, ClearScenePath);
 
         // ---------- 9-10-4 登錄場景 ----------
@@ -245,23 +282,81 @@ public static class HW8Setup
         return go;
     }
 
-    static TextMesh MakeText(string name, Font font, string text, Vector3 pos, float size, TextAnchor anchor, Color color)
+    // ---------- UI（Canvas 跟著相機，畫面一律是 1080 x 1920 直式）----------
+    static Canvas MakeCanvas(Camera cam)
     {
-        var go = new GameObject(name);
-        var tm = go.AddComponent<TextMesh>();
-        tm.font = font;
-        tm.text = text;
-        tm.fontSize = 96;
-        tm.characterSize = size;
-        tm.anchor = anchor;
-        tm.alignment = TextAlignment.Center;
-        tm.fontStyle = FontStyle.Bold;
-        tm.color = color;
-        var mr = go.GetComponent<MeshRenderer>();
-        mr.sharedMaterial = font.material;
-        mr.sortingOrder = 50;
-        go.transform.localPosition = pos;
-        return tm;
+        cam.gameObject.AddComponent<PortraitCamera>();          // 固定手機直式比例
+        var go = new GameObject("Canvas");
+        var canvas = go.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = cam;
+        canvas.planeDistance = 1f;
+        canvas.sortingOrder = 100;
+        var scaler = go.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080, 1920);
+        scaler.matchWidthOrHeight = 0.5f;
+        go.AddComponent<GraphicRaycaster>();
+        return canvas;
+    }
+
+    static void MakeEventSystem()
+    {
+        var go = new GameObject("EventSystem");
+        go.AddComponent<EventSystem>();
+        go.AddComponent<StandaloneInputModule>();
+    }
+
+    static RectTransform Place(GameObject go, Canvas canvas, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        go.transform.SetParent(canvas.transform, false);
+        var rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = anchor;
+        rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        return rt;
+    }
+
+    static Image MakeImage(Canvas canvas, string name, Sprite sp, Vector2 anchor, Vector2 pos, float width)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        var img = go.AddComponent<Image>();
+        img.sprite = sp;
+        img.raycastTarget = false;
+        float h = width * sp.rect.height / sp.rect.width;
+        Place(go, canvas, anchor, pos, new Vector2(width, h));
+        return img;
+    }
+
+    static Button MakeButton(Canvas canvas, string name, Sprite sp, Vector2 anchor, Vector2 pos, float width)
+    {
+        var img = MakeImage(canvas, name, sp, anchor, pos, width);
+        img.raycastTarget = true;
+        var btn = img.gameObject.AddComponent<Button>();
+        var colors = btn.colors;
+        colors.highlightedColor = new Color(0.92f, 0.92f, 0.92f);
+        colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
+        btn.colors = colors;
+        return btn;
+    }
+
+    static Text MakeText(Canvas canvas, string name, Font font, string text, int size, Vector2 anchor, Vector2 pos, Vector2 box)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        var t = go.AddComponent<Text>();
+        t.font = font;
+        t.text = text;
+        t.fontSize = size;
+        t.fontStyle = FontStyle.Bold;
+        t.color = Color.white;
+        t.alignment = TextAnchor.UpperLeft;
+        t.raycastTarget = false;
+        var outline = go.AddComponent<Outline>();
+        outline.effectColor = new Color(0.2f, 0.25f, 0.45f, 0.9f);
+        outline.effectDistance = new Vector2(3, -3);
+        Place(go, canvas, anchor, pos, box);
+        return t;
     }
 
     static void SetupSprite(string name, float ppu, bool big = false, bool tiled = false)

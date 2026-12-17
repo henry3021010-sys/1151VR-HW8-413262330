@@ -2,9 +2,9 @@
 
 作業八：雲朵跳躍小遊戲（CH09 Physics 與動畫）
 
-自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，碰到最上面的終點旗就會切換到過關畫面，點一下過關畫面會回到遊戲。
+自己設計的角色「**奶蛙**」（頭上頂著葉子的圓胖黃色青蛙）踩著雲朵一路往上跳，碰到最上面的終點旗就會切換到過關畫面（彈出「過關！」，奶蛙在終點一直開心地跳），點一下過關畫面會回到遊戲。
 
-**遊戲流程：** 開始介面（選難度）→ 遊戲 → 過關畫面
+**遊戲流程：** 選擇難度 → 遊戲 → 過關畫面（遊戲與過關畫面右上角都有「回主頁」按鈕）
 
 | 難度 | 終點高度 | 雲朵 |
 |---|---|---|
@@ -12,7 +12,7 @@
 | 普通 | 500 m | 間距較大，部分雲會左右移動 |
 | 困難 | 800 m | 小朵、間距最大，很多會移動的雲 |
 
-畫面上方會顯示目前高度、終點高度和時間；左右兩側有雲牆當邊界。越往上天空會從白天變黃昏、再變成星空。過關時會記錄每個難度的最快時間。
+畫面固定為手機直式（9:16），左上顯示目前高度、終點高度和時間；畫面左右邊緣是看不見的空氣牆。越往上天空會從白天變黃昏、再變成星空。
 
 ## 操作
 
@@ -21,7 +21,7 @@
 | 左右移動 | ← → 方向鍵 | 左右傾斜手機 |
 | 跳躍 | 空白鍵（或滑鼠左鍵） | 點擊畫面 |
 | 選難度 | 點按鈕，或按 1 / 2 / 3（也可以 ↑ ↓ + Enter） | 點按鈕 |
-| 回到開始介面 | Esc | |
+| 回主頁（選擇難度） | 右上角「回主頁」按鈕或 Esc | 點「回主頁」 |
 | 過關畫面回到遊戲 | 滑鼠左鍵點一下 | 點一下 |
 
 從爬到的最高處往下掉太多（7 個單位）會自動重新開始。
@@ -47,10 +47,10 @@
 | 跳躍動畫 | `naiwa_jump1 ~ naiwa_jump3` → **Jump** Animation Clip；Animator Controller 用 **JumpTrigger** 從 Walk 切到 Jump |
 | Camera 跟隨角色 | `CameraController.cs`：相機 y 座標同步角色 |
 | 終點旗 Trigger → 切換場景 | `flag` 的 Box Collider 2D 勾選 **Is Trigger**；`PlayerController` 的 `OnTriggerEnter2D` 載入 **ClearScene** |
-| 點過關畫面回到遊戲 | `ClearScene` 的空物件 `ClearDirector` 掛 `ClearDirector.cs`，點擊後載入 **GameScene** |
+| 點過關畫面回到遊戲 | `ClearScene` 的空物件 `ClearDirector` 掛 `ClearDirector.cs`，點擊後載入 **GameScene**；過關畫面彈出「過關！」（`PopIn.cs`），奶蛙在終點雲上一直開心跳（`HappyJumper.cs`，Rigidbody2D + AddForce + Jump 動畫） |
 | 場景登錄 | Build Settings：TitleScene (0)、GameScene (1)、ClearScene (2) |
-| 開始介面與難度 | `TitleScene`：`TitleDirector.cs`、`DifficultyButton.cs`（Box Collider 2D + OnMouseDown），難度設定在 `GameSettings.cs` |
-| 邊界 | 左右雲牆（Box Collider 2D，無摩擦材質） |
+| 選擇難度 | `TitleScene`：白底黑字的 UI Button，OnClick 呼叫 `TitleDirector.StartLevel`；難度設定在 `GameSettings.cs` |
+| 邊界 | 畫面左右看不見的空氣牆（Box Collider 2D，無摩擦材質）；`PortraitCamera.cs` 把畫面固定成 9:16 直式 |
 | 手機操作 | `Input.acceleration.x` 傾斜移動、點擊跳躍 |
 
 ## 專案結構
@@ -58,17 +58,19 @@
 ```
 HW8/
   Assets/
-    Scenes/TitleScene.unity      開始介面（難度選擇）
+    Scenes/TitleScene.unity      選擇難度（主頁）
     Scenes/GameScene.unity       遊戲場景
     Scenes/ClearScene.unity      過關場景
     Scripts/PlayerController.cs  角色控制（移動、跳躍、翻轉、動畫、碰撞、切換場景）
     Scripts/CameraController.cs  相機跟隨
-    Scripts/GameDirector.cs      依難度排出雲朵關卡、終點旗、邊界牆、高度顯示
+    Scripts/GameDirector.cs      依難度排出雲朵關卡、終點旗、空氣牆、高度顯示、回主頁
     Scripts/CloudMover.cs        會移動的雲
     Scripts/SkyController.cs     天空顏色隨高度變化
-    Scripts/TitleDirector.cs     開始介面
-    Scripts/DifficultyButton.cs  難度按鈕
-    Scripts/GameSettings.cs      三種難度的設定、最快紀錄
+    Scripts/TitleDirector.cs     選擇難度
+    Scripts/GameSettings.cs      三種難度的設定
+    Scripts/PortraitCamera.cs    固定手機直式畫面
+    Scripts/HappyJumper.cs       過關畫面奶蛙開心跳
+    Scripts/PopIn.cs             「過關！」彈出效果
     Scripts/ClearDirector.cs     過關畫面導演
     Prefabs/cloud.prefab         雲朵
     Animations/Walk.anim, Jump.anim, naiwa.controller

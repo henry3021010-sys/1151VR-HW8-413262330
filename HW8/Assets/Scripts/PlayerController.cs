@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 // 9-5 用輸入控制角色動作 / 9-6 動畫 / 9-9 碰撞偵測 / 9-10 切換場景 / 9-11 手機操作
@@ -22,7 +23,9 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
         // 跳躍：按空白鍵（或點擊畫面），而且 Y 方向速度為 0（站在雲上）時才能跳
-        if ((Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0)) &&
+        bool tap = Input.GetMouseButtonDown(0) &&
+                   !(EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());  // 點到「回主頁」按鈕時不跳
+        if ((Input.GetKeyDown(KeyCode.Space) || tap) &&
             Mathf.Abs(this.rigid2D.linearVelocity.y) < 0.001f)
         {
             this.animator.SetTrigger("JumpTrigger");

@@ -1,15 +1,17 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-// 遊戲場景的導演：依照選擇的難度，用雲朵 Prefab 排出關卡、放終點旗和左右邊界牆，並更新高度顯示
+// 遊戲場景的導演：依照選擇的難度，用雲朵 Prefab 排出關卡、放終點旗和左右空氣牆，並更新高度顯示
 public class GameDirector : MonoBehaviour
 {
     public GameObject cloudPrefab;
-    public Sprite flagSprite, wallSprite, starSprite, moonSprite, sunSprite, groundSprite, cloudSprite;
-    public TextMesh heightText;
+    public Sprite flagSprite, starSprite, moonSprite, sunSprite, groundSprite, cloudSprite;
+    public Text heightText;
     public Transform player;
 
-    const float WallX = 2.7f;      // 左右邊界牆的位置
+    // 直式畫面：相機 Size 5、比例 9:16 → 看得到的寬度是 5.625，左右邊緣在 ±2.8125
+    const float EdgeX = 2.8125f;
 
     void Awake()
     {
@@ -22,7 +24,7 @@ public class GameDirector : MonoBehaviour
         MakeCloud(parent, 0f, GameSettings.StartY - 0.8f, 1.25f, 0f);   // 角色腳下的第一朵
         float y = GameSettings.StartY - 0.8f;
         float x = 0f;
-        float limit = WallX - 0.3f - 0.65f * d.CloudScale;       // 雲朵不要卡進牆裡
+        float limit = EdgeX - 0.1f - 0.65f * d.CloudScale;       // 雲朵整朵都在畫面內
         while (true)
         {
             float ny = y + Random.Range(d.GapMin, d.GapMax);
@@ -53,23 +55,17 @@ public class GameDirector : MonoBehaviour
         fcol.isTrigger = true;
         fcol.size = new Vector2(0.7f, 1.3f);
         flag.transform.position = new Vector3(0.6f, goalY + 0.86f, 0);
-        MakeLabel("GOAL", new Vector3(0.6f, goalY + 2.0f, 0), 0.09f, new Color(1f, 0.85f, 0.3f));
 
-        // ---------- 左右邊界牆 ----------
+        // ---------- 左右空氣牆（看不見，只有 Collider）----------
         float top = goalY + 12f, bottom = GameSettings.StartY - 8f;
         var noFriction = new PhysicsMaterial2D("NoFriction") { friction = 0f, bounciness = 0f };
         for (int side = -1; side <= 1; side += 2)
         {
-            var wall = new GameObject(side < 0 ? "wall_left" : "wall_right");
-            var wsr = wall.AddComponent<SpriteRenderer>();
-            wsr.sprite = wallSprite;
-            wsr.drawMode = SpriteDrawMode.Tiled;
-            wsr.size = new Vector2(0.6f, top - bottom);
-            wsr.sortingOrder = 3;
+            var wall = new GameObject(side < 0 ? "air_wall_left" : "air_wall_right");
             var wcol = wall.AddComponent<BoxCollider2D>();
-            wcol.size = new Vector2(0.5f, top - bottom);
+            wcol.size = new Vector2(1f, top - bottom);
             wcol.sharedMaterial = noFriction;
-            wall.transform.position = new Vector3(side * WallX, (top + bottom) / 2f, 0);
+            wall.transform.position = new Vector3(side * (EdgeX + 0.5f), (top + bottom) / 2f, 0);
         }
 
         // ---------- 地面 ----------
@@ -80,23 +76,23 @@ public class GameDirector : MonoBehaviour
         gsr.size = new Vector2(16f, 1.6f);
         gsr.sortingOrder = -4;
         var gcol = ground.AddComponent<BoxCollider2D>();
-        gcol.size = new Vector2(2 * WallX, 1.0f);
+        gcol.size = new Vector2(2 * EdgeX, 1.0f);
         gcol.offset = new Vector2(0, -0.1f);
         ground.transform.position = new Vector3(0, GameSettings.StartY - 2.0f, 0);
 
         // ---------- 背景裝飾：太陽、遠方雲、星星、月亮 ----------
-        Deco("sun", sunSprite, new Vector3(1.6f, GameSettings.StartY + 2.5f, 0), 1f, -8, Color.white);
+        Deco("sun", sunSprite, new Vector3(1.5f, GameSettings.StartY + 2.8f, 0), 0.8f, -8, Color.white);
         Deco("moon", moonSprite, new Vector3(-1.3f, goalY + 3.0f, 0), 1.2f, -8, Color.white);
         for (int i = 0; i < 16; i++)
         {
             float py = Mathf.Lerp(GameSettings.StartY, goalY * 0.6f, Random.value);
-            Deco("bg_cloud", cloudSprite, new Vector3(Random.Range(-3f, 3f), py, 0), Random.Range(0.5f, 0.9f), -6, new Color(1, 1, 1, 0.3f));
+            Deco("bg_cloud", cloudSprite, new Vector3(Random.Range(-2.8f, 2.8f), py, 0), Random.Range(0.5f, 0.9f), -6, new Color(1, 1, 1, 0.3f));
         }
         for (int i = 0; i < 90; i++)
         {
             float py = Mathf.Lerp(Mathf.Lerp(GameSettings.StartY, goalY, 0.55f), goalY + 8f, Random.value);
             float a = Mathf.InverseLerp(goalY * 0.45f, goalY, py);
-            Deco("star", starSprite, new Vector3(Random.Range(-6f, 6f), py, 0), Random.Range(0.3f, 0.8f), -7, new Color(1, 1, 1, Mathf.Clamp01(a)));
+            Deco("star", starSprite, new Vector3(Random.Range(-2.8f, 2.8f), py, 0), Random.Range(0.3f, 0.8f), -7, new Color(1, 1, 1, Mathf.Clamp01(a)));
         }
     }
 
@@ -116,7 +112,7 @@ public class GameDirector : MonoBehaviour
         {
             var mover = c.AddComponent<CloudMover>();
             mover.speed = moveSpeed;
-            mover.range = Mathf.Max(0.2f, (WallX - 0.3f - 0.65f * scale) - Mathf.Abs(x));
+            mover.range = Mathf.Max(0.2f, (EdgeX - 0.1f - 0.65f * scale) - Mathf.Abs(x));
             mover.range = Mathf.Min(mover.range, 1.0f);
             c.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0.92f, 1f);
         }
@@ -134,26 +130,6 @@ public class GameDirector : MonoBehaviour
         go.transform.localScale = new Vector3(scale, scale, 1);
     }
 
-    void MakeLabel(string text, Vector3 pos, float size, Color color)
-    {
-        var go = new GameObject("label_" + text);
-        var tm = go.AddComponent<TextMesh>();
-        tm.text = text;
-        tm.fontSize = 64;
-        tm.characterSize = size;
-        tm.anchor = TextAnchor.MiddleCenter;
-        tm.alignment = TextAlignment.Center;
-        tm.fontStyle = FontStyle.Bold;
-        tm.color = color;
-        if (heightText != null)
-        {
-            tm.font = heightText.font;
-            go.GetComponent<MeshRenderer>().sharedMaterial = heightText.GetComponent<MeshRenderer>().sharedMaterial;
-        }
-        go.GetComponent<MeshRenderer>().sortingOrder = 4;
-        go.transform.position = pos;
-    }
-
     void Update()
     {
         // 高度顯示（1 單位 = 10 公尺）
@@ -161,12 +137,18 @@ public class GameDirector : MonoBehaviour
         int meters = Mathf.Clamp(Mathf.FloorToInt((player.position.y - GameSettings.StartY) * 10f), 0, d.GoalMeters);
         if (heightText != null)
         {
-            heightText.text = d.Name + "   " + meters + " m / " + d.GoalMeters + " m\nTIME " + GameSettings.FormatTime(Time.timeSinceLevelLoad);
+            heightText.text = meters + " m / " + d.GoalMeters + " m\n" + d.Name + "   " + GameSettings.FormatTime(Time.timeSinceLevelLoad);
         }
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            SceneManager.LoadScene("TitleScene");
+            GoHome();
         }
+    }
+
+    // 「回主頁」按鈕的 OnClick 會呼叫這裡
+    public void GoHome()
+    {
+        SceneManager.LoadScene("TitleScene");
     }
 }

@@ -1,30 +1,26 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
-// 9-10 過關場景的導演：點一下畫面就回到遊戲場景（Esc 回到開始介面）
+// 9-10 過關場景的導演：點一下畫面就回到遊戲場景；「回主頁」按鈕或 Esc 回到選擇難度
 public class ClearDirector : MonoBehaviour
 {
-    public TextMesh resultText;
-
-    void Start()
-    {
-        if (resultText != null)
-        {
-            var d = GameSettings.Current;
-            resultText.text = d.Name + "  " + d.GoalMeters + " m\nTIME " + GameSettings.FormatTime(GameSettings.LastTime)
-                + (GameSettings.NewRecord ? "\nNEW RECORD!" : "\nBEST " + GameSettings.FormatTime(GameSettings.BestTime(GameSettings.Selected)));
-        }
-    }
-
     void Update()
     {
-        if (Input.GetMouseButtonDown(0))
+        bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        if (Input.GetMouseButtonDown(0) && !overUI)
         {
             SceneManager.LoadScene("GameScene");
         }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            SceneManager.LoadScene("TitleScene");
+            GoHome();
         }
+    }
+
+    // 「回主頁」按鈕的 OnClick 會呼叫這裡
+    public void GoHome()
+    {
+        SceneManager.LoadScene("TitleScene");
     }
 }
