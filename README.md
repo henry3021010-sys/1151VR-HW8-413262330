@@ -10,12 +10,14 @@
 
 > 如果 Windows 出現「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。
 
-## 🛠 用 Unity 打開專案
+## 🛠 用 GitHub Desktop 抓下來、用 Unity 打開遊玩
 
-1. 安裝 Unity Hub 和 **Unity 6000.3.11f1**（其他 Unity 6 版本也可以開，會提示升級）
-2. `git clone` 這個儲存庫，在 Unity Hub 按 **Add → Add project from disk**，選裡面的 **`NaiwaJump`** 資料夾
-3. 打開專案後，到 **Project** 視窗點兩下 `Assets/Scenes/New Scene`
-4. 按上方的 ▶ **Play** 就能直接玩
+1. 安裝 [GitHub Desktop](https://desktop.github.com/)、Unity Hub 和 **Unity 6000.3.11f1**（其他 Unity 6 版本也可以開，會提示升級）
+2. 在這個頁面按綠色的 **Code → Open with GitHub Desktop**，或在 GitHub Desktop 選 **File → Clone repository → URL**，貼上
+   `https://github.com/henry3021010-sys/naiwa-jump`，選好要存放的位置後按 **Clone**
+3. 打開 Unity Hub，按 **Add → Add project from disk**，選剛剛抓下來的資料夾裡面的 **`NaiwaJump`** 資料夾（不是外層的 naiwa-jump）
+4. 第一次打開會花幾分鐘匯入，完成後到下方 **Project** 視窗，點兩下 `Assets/Scenes/New Scene`
+5. 按上方的 ▶ **Play** 就能直接玩（建議把 Game 視窗的比例設成直向，例如 540x945）
 
 也可以從上方選單 **奶蛙 → 建置 Windows 版** 自己做出 exe（輸出在 `NaiwaJump/Builds/Windows/`）。
 
