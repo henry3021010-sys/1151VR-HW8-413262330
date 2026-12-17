@@ -1,4 +1,4 @@
-# 奶蛙踩雲朵 (Naiwa Jump)
+# naiwa-jump--奶蛙踩雲朵
 
 用 Unity 做的直向跳躍小遊戲：控制圓滾滾的黃色奶蛙踩著雲朵一路往上跳，抵達終點的金色雲就過關！
 
@@ -12,12 +12,12 @@
 
 ## 🛠 用 Unity 打開專案
 
-1. 安裝 Unity Hub 和 **Unity 2022.3 LTS**（建議 2022.3.62f1）
-2. `git clone` 這個儲存庫，在 Unity Hub 按 **Add → Add project from disk** 選這個資料夾
+1. 安裝 Unity Hub 和 **Unity 6000.3.11f1**（其他 Unity 6 版本也可以開，會提示升級）
+2. `git clone` 這個儲存庫，在 Unity Hub 按 **Add → Add project from disk**，選裡面的 **`NaiwaJump`** 資料夾
 3. 打開專案後，到 **Project** 視窗點兩下 `Assets/Scenes/New Scene`
 4. 按上方的 ▶ **Play** 就能直接玩
 
-也可以從上方選單 **奶蛙 → 建置 Windows 版** 自己做出 exe（輸出在 `Builds/Windows/`）。
+也可以從上方選單 **奶蛙 → 建置 Windows 版** 自己做出 exe（輸出在 `NaiwaJump/Builds/Windows/`）。
 
 ## 玩法
 
@@ -52,14 +52,19 @@
 ## 專案結構
 
 ```
-Assets/
-  Scenes/New Scene.unity   ← 遊戲場景，打開它按 Play
-  Scripts/NaiwaGame.cs     ← 遊戲主程式（流程、物理、介面）
-  Scripts/Art.cs           ← 所有圖片都用程式畫出來（不需要美術檔）
-  Scripts/Painter.cs       ← 畫圖用的小工具
-  Scripts/Sfx.cs           ← 用程式合成的音效
-  Editor/BuildScript.cs    ← 建置 Windows 版
-.github/workflows/build.yml ← GitHub 自動建置並發佈到 Releases
+README.md
+.gitignore
+NaiwaJump/                      ← Unity 專案（用 Unity Hub 開這個資料夾）
+  Assets/
+    Scenes/New Scene.unity      ← 遊戲場景，打開它按 Play
+    Scripts/NaiwaGame.cs        ← 遊戲主程式（流程、物理、介面）
+    Scripts/Art.cs              ← 所有圖片都用程式畫出來（不需要美術檔）
+    Scripts/Painter.cs          ← 畫圖用的小工具
+    Scripts/Sfx.cs              ← 用程式合成的音效
+    Editor/BuildScript.cs       ← 建置 Windows 版
+  Packages/
+  ProjectSettings/
+.github/workflows/build.yml     ← GitHub 自動建置並發佈到 Releases
 ```
 
 ## 🤖 自動建置（給專案擁有者）

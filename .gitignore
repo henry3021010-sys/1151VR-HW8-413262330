@@ -1,20 +1,37 @@
-# Unity
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
-/[Mm]emoryCaptures/
+# Unity（專案在 NaiwaJump/ 子資料夾，規則不加開頭斜線才能套用到子資料夾）
+.utmp/
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+*.log
+
+# IDE / 系統
+.vs/
+.vscode/
+.idea/
 *.csproj
 *.sln
 *.suo
 *.user
 *.pidb
 *.booproj
-.vs/
-.idea/
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
 .DS_Store
-# 授權檔不要上傳
+Thumbs.db
+
+# 建置產物
+*.apk
+*.aab
+*.unitypackage
+
+# Unity 授權檔絕對不要上傳
 *.ulf

@@ -14,7 +14,7 @@ namespace NaiwaJump
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
         {
-            if (FindObjectOfType<NaiwaGame>() == null)
+            if (FindFirstObjectByType<NaiwaGame>() == null)
                 new GameObject("NaiwaGame").AddComponent<NaiwaGame>();
         }
 

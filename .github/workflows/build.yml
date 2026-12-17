@@ -25,8 +25,8 @@ jobs:
       - uses: actions/cache@v4
         if: env.HAS_LICENSE == 'true'
         with:
-          path: Library
-          key: Library-Win64-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          path: NaiwaJump/Library
+          key: Library-Win64-${{ hashFiles('NaiwaJump/Assets/**', 'NaiwaJump/Packages/**', 'NaiwaJump/ProjectSettings/**') }}
           restore-keys: Library-Win64-
 
       - name: 用 Unity 建置
@@ -37,6 +37,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
+          projectPath: NaiwaJump
           targetPlatform: StandaloneWindows64
           buildName: NaiwaJump
           buildMethod: NaiwaJump.EditorTools.BuildScript.BuildWindowsCI
